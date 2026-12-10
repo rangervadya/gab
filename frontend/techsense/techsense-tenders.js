@@ -160,7 +160,7 @@ function render() {
     link.rel = "noopener noreferrer";
     const {
       decision, direction, source_label, scope, reason, facts, next_step,
-      reasons_for = [], reasons_against = [], risks = [], gaps = [], evidence = [],
+      project_details = [], terms = [], reasons_for = [], reasons_against = [], risks = [], gaps = [], not_found = [], evidence = [],
     } = row.assessment;
     const state = add(card, "p", "");
     state.className = "tender-state";
@@ -168,20 +168,60 @@ function render() {
     add(state, "span", direction + " · " + source_label);
     const overview = add(card, "dl", "");
     overview.className = "tender-overview";
-    for (const [label, value] of Object.entries({
-      "Номер закупки": facts["Номер закупки"],
-      "Начальная цена": facts["Начальная цена"] || "Уточнить в ЕИС",
-      "Приём заявок до": facts["Приём заявок до"] || "Уточнить в ЕИС",
-      "Срок исполнения": facts["Срок исполнения"] || "Уточнить в ТЗ",
-      ...facts,
-    }).filter(([, value]) => value)) {
+    const overviewFacts = {"Номер закупки": facts["Номер закупки"], ...facts};
+    for (const term of terms) {
+      const labels = {
+        "Срок подачи заявок": "Приём заявок до",
+        "Срок исполнения": "Срок исполнения",
+        "Срок действия контракта": "Срок действия контракта",
+        "Цена и оплата": "Порядок оплаты",
+      };
+      const label = labels[term.kind];
+      if (label && !overviewFacts[label]) overviewFacts[label] = term.value;
+    }
+    for (const [label, value] of Object.entries(overviewFacts).filter(([, value]) =>
+      value && !/^уточнить в (?:еис|тз)$/i.test(String(value).trim()))) {
       const cell = add(overview, "div", "");
       add(cell, "dt", label);
       add(cell, "dd", value);
     }
     if (scope && scope !== row.title) {
-      add(card, "h4", "Что нужно сделать");
+      add(card, "h4", "О чём проект и что нужно сделать");
       add(card, "p", scope);
+    }
+    if (project_details.length) {
+      const list = add(card, "ul", "");
+      for (const item of project_details) {
+        const entry = add(list, "li", item.finding);
+        const source = add(entry, "details", "");
+        add(source, "summary", "Фрагмент документа");
+        add(source, "blockquote", item.evidence);
+      }
+    }
+    add(card, "h4", "Лицензии и права на ПО");
+    const licenseKinds = ["Лицензия участника", "Лицензия исполнителя",
+      "Лицензия прямо не требуется", "Права на ПО"];
+    const licenseTerms = terms.filter(term => licenseKinds.includes(term.kind));
+    if (!licenseTerms.some(term => term.kind !== "Права на ПО")) {
+      add(card, "p", "Требование к лицензии на деятельность не подтверждено по изученным материалам.");
+    }
+    for (const term of licenseTerms) {
+      add(card, "p", [term.kind + ": " + term.value, term.impact].filter(Boolean).join(" — "));
+      add(card, "blockquote", term.evidence);
+    }
+    const otherTerms = terms.filter(term => !licenseKinds.includes(term.kind));
+    if (otherTerms.length) {
+      add(card, "h4", "Условия, которые Qwen нашла в документах");
+      const list = add(card, "ul", "");
+      for (const term of otherTerms) {
+        const detail = [term.kind + ": " + term.value, term.impact].filter(Boolean).join(" — ");
+        add(list, "li", detail);
+      }
+    }
+    if (not_found.length) {
+      add(card, "h4", "В переданных материалах не найдено");
+      const list = add(card, "ul", "");
+      for (const item of not_found) add(list, "li", item);
     }
     add(card, "h4", "Краткий вывод");
     add(card, "p", reason);
@@ -241,11 +281,13 @@ const removeAttachment = document.getElementById("remove-attachment");
 const assessButton = form.querySelector('button[type="submit"]');
 let attachmentController;
 let attachmentText = "";
+let attachmentTruncated = false;
 let readingAttachment = false;
 
 function clearAttachment() {
   attachmentController?.abort();
   attachmentText = "";
+  attachmentTruncated = false;
   readingAttachment = false;
   attachmentInput.value = "";
   attachmentStatus.textContent = "";
@@ -256,6 +298,7 @@ removeAttachment.onclick = clearAttachment;
 attachmentInput.onchange = async () => {
   attachmentController?.abort();
   attachmentText = "";
+  attachmentTruncated = false;
   readingAttachment = false;
   attachmentStatus.textContent = "";
   const file = attachmentInput.files[0];
@@ -278,8 +321,11 @@ attachmentInput.onchange = async () => {
     if (controller.signal.aborted) return;
     if (!response.ok) throw new Error(typeof result.detail === "string" ? result.detail : "Не удалось прочитать файл.");
     attachmentText = result.text;
-    attachmentStatus.textContent = file.name + " · текст готов к оценке." +
-      (result.limited ? " В анализ войдут выдержки. Для PDF читаются первые 20 страниц." : "");
+    attachmentTruncated = Boolean(result.truncated);
+    attachmentStatus.textContent = file.name + " · извлечено " + result.characters.toLocaleString("ru-RU") + " знаков." +
+      (attachmentTruncated
+        ? " Файл длиннее лимита: Qwen проанализирует первые 120 000 знаков по частям."
+        : " Qwen проанализирует весь текст по частям.");
   } catch (error) {
     if (!controller.signal.aborted) attachmentStatus.textContent = error.message;
   } finally {
@@ -296,10 +342,15 @@ form.onsubmit = async event => {
     return;
   }
   assessButton.disabled = true;
-  status.textContent = "Qwen читает требования…";
+  status.textContent = attachmentText
+    ? (attachmentTruncated
+      ? "Qwen изучает доступные части ТЗ по очереди; файл превышает лимит извлечения…"
+      : "Qwen изучает весь текст ТЗ по частям; это может занять несколько минут…")
+    : "Qwen читает требования…";
   try {
     const row = await request({method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({...Object.fromEntries(new FormData(form)), attachment_text: attachmentText})});
+      body: JSON.stringify({...Object.fromEntries(new FormData(form)), attachment_text: attachmentText,
+        attachment_truncated: attachmentTruncated})});
     rows = [row, ...rows.filter(item => item.url !== row.url)];
     filter.value = "";
     workflowFilter.value = row.assessment.workflow.status === "В архиве" ? "В архиве" : "";
