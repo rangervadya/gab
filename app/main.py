@@ -11,11 +11,13 @@ from fastapi import FastAPI, Depends, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from app.crm_api import router as crm_router
+from app.investor_mail_sync import INTERNAL_PATH
 from app.lead_intake import router as lead_intake_router
 from app.notifications_api import router as notifications_router
 from app.mailings_api import router as mailings_router
 from app.mailing_bulk import router as bulk_mailings_router
 from app.import_progress import router as import_progress_router
+from app.techsense_api import router as techsense_router
 from pydantic import BaseModel, Field
 from starlette.middleware.base import BaseHTTPMiddleware
 
@@ -30,6 +32,33 @@ app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 class BasicAuthMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
+        if request.method == "POST" and request.url.path in {
+            f"{INTERNAL_PATH}/import", f"{INTERNAL_PATH}/classify",
+        }:
+            expected = os.environ.get("GAB_INVESTOR_MAIL_SYNC_TOKEN", "").encode()
+            supplied = request.headers.get("X-GAB-Investor-Mail-Token", "").encode()
+            if not expected or not hmac.compare_digest(supplied, expected):
+                return JSONResponse({"detail": "Authentication required"}, status_code=401)
+            return await call_next(request)
+
+        from app.company_accounts import company_access as _gab_company_access
+        company_response = await _gab_company_access(request, call_next)
+        if company_response is not None:
+            return company_response
+        # gab-review direct Mac access
+        if (
+            request.client and request.client.host == "192.168.1.30"
+            and request.headers.get("host", "").lower() == "192.168.1.99:8091"
+            and not any(header in request.headers for header in (
+                "forwarded", "x-forwarded-for", "x-forwarded-host", "x-forwarded-proto", "x-real-ip",
+            ))
+            and request.headers.get("sec-fetch-site") != "cross-site"
+        ):
+            if request.method not in {"GET", "HEAD", "OPTIONS"} and (
+                request.headers.get("origin") != "http://192.168.1.99:8091"
+            ):
+                return JSONResponse({"detail": "Откройте CRM по локальному адресу."}, status_code=403)
+            return await call_next(request)
         if not APP_USER or not APP_PASSWORD:
             return JSONResponse({"detail": "GAB_APP_USER and GAB_APP_PASSWORD must be configured"}, status_code=503)
         # Only these narrowly scoped callbacks accept a batch capability token.
@@ -191,3 +220,8 @@ app.include_router(bulk_mailings_router)
 app.include_router(import_progress_router)
 app.include_router(crm_router)
 app.include_router(lead_intake_router)
+app.include_router(techsense_router)
+
+
+from app.company_panel import router as company_panel_router
+app.include_router(company_panel_router)

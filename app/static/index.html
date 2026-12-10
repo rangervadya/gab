@@ -52,12 +52,14 @@
   <button class="nav-btn active" data-view="dashboard">Обзор</button>
   <button class="nav-btn" data-view="investors">Инвесторы</button>
   <button class="nav-btn" data-view="companies">Компании</button>
+  <a class="nav-link" href="/techsense" style="background:#e2f5ed;color:#155845;font-weight:700">Техсмысл ↗</a>
   <button class="nav-btn" data-view="contacts">Контакты</button>
   <button class="nav-btn" data-view="assets">Объекты</button>
   <button class="nav-btn" data-view="interactions">История общения</button>
   <button class="nav-btn" data-view="tasks">Задачи</button>
   <button class="nav-btn" data-view="imports">Импорт инвесторов</button>
   <a class="nav-link" href="/mailings">Рассылки</a>
+  <a class="nav-link" href="/techsense/tenders">Тендеры ↗</a>
   <a class="nav-link" href="/registry">Проверка реестра ↗</a>
 </nav>
 
@@ -136,6 +138,20 @@
     </div>
   </section>
 
+
+  <section class="panel" id="investorMailingsPanel" hidden>
+    <h2>Адресаты рассылок и ответы</h2>
+    <p>Письма из Яндекс Почты, рекомендации Qwen и ручные оценки инвесторов.</p>
+    <div class="toolbar">
+      <select id="investorMailingScope"><option value="sent">Отправленные и с неподтверждённым результатом</option><option value="all">Все адресаты, включая черновики</option></select>
+      <select id="investorMailingTemperature"><option value="all">Любой интерес</option><option value="unrated">Не оценён</option><option value="cold">Холодный</option><option value="warm">Тёплый</option><option value="hot">Горячий</option></select>
+      <select id="investorMailingResponse" aria-label="Статус ответа"><option value="all">Любой статус</option><option value="replied">Ответили</option><option value="no_response">Нет ответа</option><option value="review">Требуется проверка</option></select>
+      <input id="investorMailingSearch" type="search" placeholder="Имя или email">
+      <button id="investorMailingRefresh" class="button secondary" type="button">Обновить</button>
+    </div>
+    <p id="investorMailingCount"></p>
+    <div id="investorMailingList"></div>
+  </section>
 
   <section id="importsView" class="view" hidden>
     <div class="section-head">
@@ -260,7 +276,8 @@
 
 <div id="toast" class="toast" role="status"></div>
 
-<script src="/static/crm.js?v=20261119fix2"></script>
+<script src="/static/crm.js?v=20261121-investor-mailings"></script>
+<script src="/static/investor-mailings.js?v=20261121-mail-sync"></script>
 <script src="/static/import-actions.js?v=20261120-adaptive"></script>
 <script src="/static/imports.js?v=20261120-missing-email"></script>
 </body>

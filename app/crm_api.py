@@ -11,6 +11,12 @@ from fastapi import APIRouter, HTTPException, Query
 DATABASE_URL = os.environ.get("DATABASE_URL", "")
 
 router = APIRouter(prefix="/api/crm", tags=["CRM"])
+from app.crm_workspace import router as workspace_router
+from app.investor_mailings import router as investor_mailings_router
+from app.investor_mail_sync import router as investor_mail_sync_router
+router.include_router(workspace_router)
+router.include_router(investor_mailings_router)
+router.include_router(investor_mail_sync_router)
 
 
 ENTITIES = {

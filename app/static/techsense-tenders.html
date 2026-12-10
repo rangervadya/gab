@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Тендеры · Техсмысл</title>
+<link rel="stylesheet" href="/static/crm.css">
+<link rel="stylesheet" href="/static/techsense.css?v=3">
+<script defer src="/static/techsense-tenders.js?v=eis-import-1"></script>
+<style>
+.tender-jump, .tender-actions, .tender-state { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
+.tender-jump { margin: 1rem 0; }
+.tender-state strong { padding: .24rem .65rem; border: 1px solid currentColor; border-radius: 999px; }
+.tender-overview { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .55rem; margin: 1rem 0; }
+.tender-overview > div { background: rgba(117, 128, 148, .12); border-radius: .6rem; padding: .6rem .75rem; }
+.tender-overview dt { font-size: .82rem; }
+.tender-overview dd { margin: .2rem 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.tender-next { border-inline-start: 3px solid currentColor; padding-inline-start: .7rem; }
+.tender-actions, #history details { margin-top: .85rem; }
+</style>
+<main class="techsense">
+  <a href="/techsense">← Техсмысл</a>
+  <header class="hero"><div><h1>Тендеры</h1><p>Оценка закупок для «Техсмысла»</p></div></header>
+  <nav class="tender-jump" aria-label="Разделы тендеров">
+    <a href="#tender-search">Поиск</a>
+    <a href="#saved-assessments">Оценки</a>
+    <a href="#saved-favorites">Избранное</a>
+  </nav>
+  <section class="block" id="tender-search">
+    <h2>Найти похожие закупки</h2>
+    <p>Общий профиль «Техсмысла» · Профит, GreenMall и заказная разработка</p>
+    <form id="discover">
+      <button class="primary">Найти похожие закупки в ЕИС</button>
+    </form>
+    <form id="import-eis">
+      <p>Откройте <a href="https://zakupki.gov.ru/epz/order/extendedsearch/results.html" target="_blank" rel="noopener noreferrer">поиск ЕИС ↗</a>, дождитесь списка закупок и сохраните его как HTML. Можно выбрать до 10 страниц, каждая до 5 МБ.</p>
+      <label>Страницы выдачи ЕИС<input type="file" name="pages" accept=".html,.htm,text/html" multiple required></label>
+      <button type="submit">Импортировать выдачу ЕИС</button>
+    </form>
+    <p id="import-eis-status" role="status"></p>
+    <p id="discover-status" role="status"></p>
+    <p id="hide-status" role="status"></p>
+    <p>Первичная оценка основана на названии и статусе закупки. Для выводов об участии загрузите требования в форму оценки по ТЗ.</p>
+    <div id="matches"></div>
+    <details><summary>Открыть запросы в ЕИС</summary><ul id="eis-searches"><li><a href="https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=%D0%BE%D1%86%D0%B8%D1%84%D1%80%D0%BE%D0%B2%D0%BA%D0%B0&amp;morphology=on&amp;af=on&amp;fz44=on&amp;fz223=on&amp;recordsPerPage=_10&amp;pageNumber=1&amp;sortBy=UPDATE_DATE&amp;sortDirection=false" target="_blank" rel="noopener noreferrer">оцифровка</a></li><li><a href="https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=%D0%B2%D0%B5%D0%BA%D1%82%D0%BE%D1%80%D0%B8%D0%B7%D0%B0%D1%86%D0%B8%D1%8F&amp;morphology=on&amp;af=on&amp;fz44=on&amp;fz223=on&amp;recordsPerPage=_10&amp;pageNumber=1&amp;sortBy=UPDATE_DATE&amp;sortDirection=false" target="_blank" rel="noopener noreferrer">векторизация</a></li><li><a href="https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=%D1%87%D0%B5%D1%80%D1%82%D0%B5%D0%B6%D0%B8&amp;morphology=on&amp;af=on&amp;fz44=on&amp;fz223=on&amp;recordsPerPage=_10&amp;pageNumber=1&amp;sortBy=UPDATE_DATE&amp;sortDirection=false" target="_blank" rel="noopener noreferrer">чертежи</a></li><li><a href="https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B8%D0%B9+%D0%B0%D1%80%D1%85%D0%B8%D0%B2&amp;morphology=on&amp;af=on&amp;fz44=on&amp;fz223=on&amp;recordsPerPage=_10&amp;pageNumber=1&amp;sortBy=UPDATE_DATE&amp;sortDirection=false" target="_blank" rel="noopener noreferrer">технический архив</a></li><li><a href="https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=%D0%BF%D0%BE%D1%8D%D1%82%D0%B0%D0%B6%D0%BD%D1%8B%D0%B9+%D0%BF%D0%BB%D0%B0%D0%BD&amp;morphology=on&amp;af=on&amp;fz44=on&amp;fz223=on&amp;recordsPerPage=_10&amp;pageNumber=1&amp;sortBy=UPDATE_DATE&amp;sortDirection=false" target="_blank" rel="noopener noreferrer">поэтажный план</a></li><li><a href="https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=%D0%B8%D0%BD%D1%82%D0%B5%D1%80%D0%B0%D0%BA%D1%82%D0%B8%D0%B2%D0%BD%D0%B0%D1%8F+%D0%BD%D0%B0%D0%B2%D0%B8%D0%B3%D0%B0%D1%86%D0%B8%D1%8F&amp;morphology=on&amp;af=on&amp;fz44=on&amp;fz223=on&amp;recordsPerPage=_10&amp;pageNumber=1&amp;sortBy=UPDATE_DATE&amp;sortDirection=false" target="_blank" rel="noopener noreferrer">интерактивная навигация</a></li><li><a href="https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=%D0%B8%D0%BD%D1%84%D0%BE%D1%80%D0%BC%D0%B0%D1%86%D0%B8%D0%BE%D0%BD%D0%BD%D1%8B%D0%B9+%D0%BA%D0%B8%D0%BE%D1%81%D0%BA&amp;morphology=on&amp;af=on&amp;fz44=on&amp;fz223=on&amp;recordsPerPage=_10&amp;pageNumber=1&amp;sortBy=UPDATE_DATE&amp;sortDirection=false" target="_blank" rel="noopener noreferrer">информационный киоск</a></li><li><a href="https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=%D0%BC%D0%BE%D0%B1%D0%B8%D0%BB%D1%8C%D0%BD%D0%BE%D0%B5+%D0%BF%D1%80%D0%B8%D0%BB%D0%BE%D0%B6%D0%B5%D0%BD%D0%B8%D0%B5&amp;morphology=on&amp;af=on&amp;fz44=on&amp;fz223=on&amp;recordsPerPage=_10&amp;pageNumber=1&amp;sortBy=UPDATE_DATE&amp;sortDirection=false" target="_blank" rel="noopener noreferrer">мобильное приложение</a></li><li><a href="https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=%D0%BB%D0%B8%D1%87%D0%BD%D1%8B%D0%B9+%D0%BA%D0%B0%D0%B1%D0%B8%D0%BD%D0%B5%D1%82&amp;morphology=on&amp;af=on&amp;fz44=on&amp;fz223=on&amp;recordsPerPage=_10&amp;pageNumber=1&amp;sortBy=UPDATE_DATE&amp;sortDirection=false" target="_blank" rel="noopener noreferrer">личный кабинет</a></li><li><a href="https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=%D1%80%D0%B0%D0%B7%D1%80%D0%B0%D0%B1%D0%BE%D1%82%D0%BA%D0%B0+%D1%81%D0%B0%D0%B9%D1%82%D0%B0&amp;morphology=on&amp;af=on&amp;fz44=on&amp;fz223=on&amp;recordsPerPage=_10&amp;pageNumber=1&amp;sortBy=UPDATE_DATE&amp;sortDirection=false" target="_blank" rel="noopener noreferrer">разработка сайта</a></li><li><a href="https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=%D1%80%D0%B0%D0%B7%D1%80%D0%B0%D0%B1%D0%BE%D1%82%D0%BA%D0%B0+%D0%B8%D0%BD%D1%84%D0%BE%D1%80%D0%BC%D0%B0%D1%86%D0%B8%D0%BE%D0%BD%D0%BD%D0%BE%D0%B9+%D1%81%D0%B8%D1%81%D1%82%D0%B5%D0%BC%D1%8B&amp;morphology=on&amp;af=on&amp;fz44=on&amp;fz223=on&amp;recordsPerPage=_10&amp;pageNumber=1&amp;sortBy=UPDATE_DATE&amp;sortDirection=false" target="_blank" rel="noopener noreferrer">разработка информационной системы</a></li><li><a href="https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=%D1%87%D0%B0%D1%82-%D0%B1%D0%BE%D1%82&amp;morphology=on&amp;af=on&amp;fz44=on&amp;fz223=on&amp;recordsPerPage=_10&amp;pageNumber=1&amp;sortBy=UPDATE_DATE&amp;sortDirection=false" target="_blank" rel="noopener noreferrer">чат-бот</a></li><li><a href="https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=%D0%B8%D0%BD%D1%82%D0%B5%D0%B3%D1%80%D0%B0%D1%86%D0%B8%D1%8F+%D1%81%D0%B8%D1%81%D1%82%D0%B5%D0%BC&amp;morphology=on&amp;af=on&amp;fz44=on&amp;fz223=on&amp;recordsPerPage=_10&amp;pageNumber=1&amp;sortBy=UPDATE_DATE&amp;sortDirection=false" target="_blank" rel="noopener noreferrer">интеграция систем</a></li></ul></details>
+  </section>
+  <section class="block" id="saved-favorites">
+    <h2>Избранное</h2>
+    <p id="favorite-status" role="status"></p>
+    <div id="favorites"></div>
+  </section>
+  <section class="block">
+    <h2>Оценить закупку</h2>
+    <p>На карточке нажмите «Оценить по ТЗ», чтобы загрузить извещение и документы ЕИС. Проверьте текст. Если добавляете требования вручную после загруженной карточки, начните с новой строки «Дополнение к ТЗ».</p>
+    <p><a href="https://zakupki.gov.ru/epz/order/extendedsearch/results.html" target="_blank" rel="noopener">Открыть поиск ЕИС ↗</a></p>
+    <form id="tender">
+      <label>Ссылка на закупку<input name="url" type="url" required maxlength="1600"></label>
+      <label>Название<input name="title" required maxlength="300"></label>
+      <label class="wide">Текст ТЗ и условия участия<textarea name="specification" rows="9" maxlength="28000"></textarea></label>
+      <label class="wide">Прикрепить ТЗ (PDF, DOCX или TXT, до 8 МБ)
+        <input id="tender-attachment" type="file" accept=".pdf,.docx,.txt">
+      </label>
+      <p id="attachment-status" role="status"></p>
+      <button type="button" id="remove-attachment" hidden>Убрать файл</button>
+      <button type="submit" class="primary">Оценить через Qwen</button>
+    </form>
+    <p id="autofill-status" role="status"></p>
+    <p id="status" role="status"></p>
+  </section>
+  <section class="block" id="saved-assessments">
+    <h2>Сохранённые оценки</h2>
+    <label>Решение <select id="filter"><option value="">Все</option><option>Рассмотреть</option><option>Нужна проверка</option><option>Пропустить</option></select></label>
+    <label>Статус <select id="workflow-filter"><option value="">Активные</option><option>Новая</option><option>В работе</option><option>Отложена</option><option>В архиве</option></select></label>
+    <p id="history-status" role="status"></p>
+    <div id="history"></div>
+  </section>
+</main>
+</html>

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Вход · Техсмысл</title>
+<link rel="stylesheet" href="/workspace-assets/company-panel.css?v=3">
+<script defer src="/workspace-assets/company-signin.js?v=1"></script>
+</head>
+<body class="signin">
+<main class="signin-card">
+  <h1>Техсмысл</h1>
+  <p>Вход в рабочую панель</p>
+  <form id="signin">
+    <label>Логин<input name="username" autocomplete="username" required maxlength="32"></label>
+    <label>Пароль<input name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
+    <button class="primary" type="submit">Войти</button>
+    <p id="signin-message" role="alert"></p>
+  </form>
+</main>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Компания · Техсмысл</title>
+<meta name="theme-color" content="#111820">
+<link rel="manifest" href="/workspace-assets/company.webmanifest">
+<link rel="apple-touch-icon" href="/workspace-assets/company-icon-192.png">
+<link rel="stylesheet" href="/workspace-assets/company-panel.css?v=8">
+<script defer src="/workspace-assets/chart.umd.min.js?v=4.5.1"></script>
+<script defer src="/workspace-assets/company-finance.js?v=2"></script>
+<script defer src="/workspace-assets/company-push.js?v=1"></script>
+<script defer src="/workspace-assets/company-panel.js?v=task-notice-1"></script>
+</head>
+<body>
+<aside>
+  <a class="brand" href="/workspace"><span>Т</span><strong>Техсмысл<small>Рабочее пространство</small></strong></a>
+  <nav aria-label="Рабочие разделы" id="navigation">
+    <a href="#overview" aria-current="page"><span>◈</span>Обзор</a>
+    <a href="#tasks"><span>▤</span>Задачи</a>
+    <a href="#plans"><span>◇</span>Планы</a>
+    <a href="#team" data-director hidden><span>◎</span>Команда</a>
+    <a href="#finance" data-director hidden><span>₽</span>Финансы</a>
+  </nav>
+  <nav class="links" aria-label="Существующие разделы">
+    <a href="/techsense/tenders"><span>↗</span>Тендеры</a>
+    <a href="/techsense"><span>↗</span>Техсмысл</a>
+    <a href="/mailings"><span>↗</span>Рассылки</a>
+  </nav>
+  <div class="session"><span id="user-name"></span><button id="logout" type="button" hidden>Выйти</button></div>
+</aside>
+<main>
+  <header><div><div class="date" id="today"></div><h1 id="page-title">Обзор</h1></div><div class="top-actions">
+    <button id="notifications-button" type="button" disabled>Уведомления <span id="notification-count" hidden></span></button>
+    <button id="new" class="primary" type="button" disabled>+ Новая задача</button>
+  </div></header>
+  <p id="message" role="status">Загружаем данные…</p>
+  <div id="view"></div>
+</main>
+<dialog id="notifications">
+  <header><h2>Уведомления</h2><button id="notifications-close" type="button" aria-label="Закрыть">×</button></header>
+  <div class="push-controls">
+    <button id="push-toggle" type="button" disabled>Включить уведомления</button>
+    <button id="push-test" type="button" hidden>Тестовое уведомление</button>
+    <p id="push-message" role="status"></p>
+  </div>
+  <div id="notifications-list"></div>
+  <button id="notifications-read" type="button" hidden>Отметить прочитанными</button>
+</dialog>
+<dialog id="editor">
+  <form id="entry">
+    <header><h2 id="editor-title"></h2><button id="close" type="button" aria-label="Закрыть">×</button></header>
+    <label id="title-label">Название<input name="title" required maxlength="180"></label>
+    <label id="status-label">Статус<select name="status" required></select></label>
+    <label id="owner-label">Ответственный<input name="owner" maxlength="180"></label>
+    <label id="assignee-label" hidden>Исполнитель<select name="assignee"></select></label>
+    <label id="task-photo-label" hidden>Фото (до 3, по 2 МБ)
+      <input id="task-photos" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+    </label>
+    <div id="task-photo-list" class="task-photo-list" hidden></div>
+    <div id="team-account-fields" hidden>
+      <label>Логин<input name="employee_login" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="32" disabled></label>
+      <label>Пароль<input name="employee_password" type="password" autocomplete="new-password" minlength="12" maxlength="128" disabled></label>
+      <p class="meta">Заполните свои данные или оставьте любое поле пустым, чтобы оно заполнилось автоматически.</p>
+    </div>
+    <label id="due-label">Срок<input name="due" type="date"></label>
+    <label id="amount-label">Сумма, ₽<input name="amount" inputmode="decimal" placeholder="0,00"></label>
+    <label>Описание<textarea name="description" rows="3" maxlength="3000"></textarea></label>
+    <p id="form-message" role="alert"></p>
+    <footer><button id="archive" type="button">Убрать из списка</button><button type="submit" class="primary">Сохранить</button></footer>
+  </form>
+</dialog>
+<dialog id="new-account">
+  <header><h2>Данные входа сотрудника</h2><button id="new-account-close" type="button" aria-label="Закрыть">×</button></header>
+  <p>Передайте данные лично. Пароль показывается один раз.</p>
+  <label>Логин<input id="generated-login" readonly></label>
+  <label>Пароль<input id="generated-password" readonly></label>
+  <button id="copy-new-account" type="button">Скопировать логин и пароль</button>
+  <p id="copy-account-message" role="status"></p>
+</dialog>
+</body>
+</html>

@@ -1,0 +1,41 @@
+.techsense { max-width: 1280px; margin: 0 auto; padding: 28px 20px 56px; color: #172638; }
+.techsense header p, #quota, #filter-hint { color: #536579; }
+.techsense nav, .techsense .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+.techsense .block { background: #fff; border: 1px solid #dbe3eb; border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+.techsense form { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px,1fr)); gap: 12px; align-items: end; }
+.techsense form label { display: grid; gap: 4px; color: #415671; font-size: 13px; }
+.techsense form label:has(input[type=checkbox]) { display: flex; align-items: center; padding: 8px 0; }
+.techsense .wide { grid-column: 1/-1; }
+.techsense button, .techsense input:not([type=checkbox]), .techsense select, .techsense textarea {
+  padding: 9px 10px; border: 1px solid #b9c9da; border-radius: 7px; color: inherit; background: #fff; min-width: 0;
+}
+.techsense button { cursor: pointer; }
+.techsense button:disabled { opacity: .5; cursor: default; }
+.techsense button.primary, .techsense button[aria-current=true] { background: #18395d; color: white; }
+.techsense .table-wrap { overflow: auto; }
+.techsense table { width: 100%; border-collapse: collapse; }
+.techsense td, .techsense th { padding: 11px; border-bottom: 1px solid #e5ebf1; text-align: left; }
+.techsense td small { display: block; color: #536579; margin-top: 5px; }
+.techsense dialog { width: min(880px, 94vw); max-height: 88vh; margin: auto; padding: 22px; border: 1px solid #b9c9da; border-radius: 12px; }
+.techsense dialog::backdrop { background: #10233c80; }
+.techsense dl { display: grid; grid-template-columns: minmax(100px, 25%) 1fr; gap: 7px 12px; }
+.techsense dt { color: #536579; }
+.techsense dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.techsense [hidden] { display: none !important; }
+#message, #card-message { min-height: 1.2em; }
+.techsense .hero { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; margin:16px 0; padding:clamp(18px,4vw,36px); background:#153a35; color:#fff; border-radius:18px; }
+.techsense .hero h1 { margin:0; font-size:clamp(30px,5vw,50px); line-height:1.1; }
+.techsense .hero p, .techsense .hero #quota { margin:6px 0 0; color:#d0ebe3; }
+.techsense #quota { max-width:330px; font-size:13px; }
+.techsense h2 { margin:0 0 12px; }
+.techsense .block { box-shadow:0 6px 24px #163b3210; }
+.techsense button.primary, .techsense button[aria-current=true], .techsense button[aria-pressed=true] { background:#176451; border-color:#176451; color:#fff; }
+.techsense .query-field { align-self:start; }
+.techsense #search-form { align-items:start; grid-template-columns:repeat(auto-fit,minmax(min(100%, 210px),1fr)); }
+.techsense #search-form > button { margin-top:19px; }
+.techsense label small { color:#536579; }
+.techsense summary { cursor:pointer; color:#176451; font-weight:650; margin:5px 0 12px; }
+.techsense :focus-visible { outline:2px solid #22846e; outline-offset:2px; }
+.techsense .email-cell { overflow-wrap:anywhere; min-width:140px; max-width:240px; }
+.techsense #industry-groups { display:flex; align-items:center; gap:10px; margin:0 0 12px; flex-wrap:wrap; }
+.techsense #industry-group { max-width:100%; }
