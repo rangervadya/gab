@@ -1,3 +1,4 @@
+import logging
 import json
 import os
 import re
@@ -1074,18 +1075,23 @@ def extract_tender_chunk(index, count, chunk):
 опиши вид деятельности, кому нужна лицензия, когда и чем подтверждается, если это указано.
 kind у term выбери из схемы. Не делай итоговый вывод о компании на этом шаге.
 """ + json.dumps({"part": f"{index} из {count}", "text": chunk}, ensure_ascii=False)
-    return qwen_json(TenderChunkAnalysis, prompt, num_predict=1000)
+    return qwen_json(TenderChunkAnalysis, prompt, num_predict=2400)
 
 
 def evaluate_scope(direction, title, technical, facts=None, attachment_truncated=False):
     chunks = split_tender_text(technical)
-    findings, extracted_terms, chunk_quotes = [], [], []
+    findings, extracted_terms, chunk_quotes, failed_parts = [], [], [], []
     if len(chunks) > 1:
         for index, chunk in enumerate(chunks, 1):
             try:
                 part = extract_tender_chunk(index, len(chunks), chunk)
-            except (OSError, ValueError, KeyError, TypeError):
-                return {"next_step": f"Qwen не смогла разобрать часть документа {index} из {len(chunks)}. Повторите оценку."}
+            except (OSError, ValueError, KeyError, TypeError) as error:
+                logging.getLogger(__name__).warning(
+                    "Tender Qwen part %d/%d failed: %s (HTTP status: %s)",
+                    index, len(chunks), type(error).__name__, getattr(error, "code", "-"),
+                )
+                failed_parts.append(index)
+                continue
             for item in part.get("findings", [])[:6]:
                 quote = verified_source_quote(technical, item.get("evidence", ""))
                 if quote:
@@ -1104,6 +1110,9 @@ def evaluate_scope(direction, title, technical, facts=None, attachment_truncated
     else:
         # Short files fit in one model context; send the actual text directly to the final evaluation.
         findings = []
+
+    if len(failed_parts) == len(chunks):
+        return {"next_step": "Qwen не обработала ни одной части документа. Причина записана в журнал gab-review."}
 
     document_input = (
         {"document_parts": len(chunks), "findings": findings, "extracted_terms": extracted_terms}
@@ -1144,7 +1153,7 @@ decision — «Рассмотреть», если предмет подходи�
 Профиль компании:
 """ + PROFILE + "\nПрофиль по названию: " + direction + "\n" + json.dumps(
         {"title": title, "notice_facts": facts or {}, "document_analysis": document_input,
-         "text_truncated": attachment_truncated}, ensure_ascii=False
+         "text_truncated": attachment_truncated, "unprocessed_parts": failed_parts}, ensure_ascii=False
     )
     try:
         model = qwen_json(Assessment, prompt, num_predict=4200)
@@ -1212,4 +1221,10 @@ decision — «Рассмотреть», если предмет подходи�
             "Файл длиннее лимита извлечения: оценены первые 120 000 знаков. Остальная часть не попала в анализ."
             if attachment_truncated else ""
         )
+    if failed_parts:
+        model["decision"] = "Нужна проверка"
+        model["source_label"] = "Частичный анализ требований"
+        model["not_found"] = []
+        missing = ", ".join(map(str, failed_parts))
+        model["next_step"] = (model["next_step"] + f" Не обработаны части: {missing} из {len(chunks)}.").strip()
     return model
