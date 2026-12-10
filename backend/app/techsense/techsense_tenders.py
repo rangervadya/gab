@@ -218,34 +218,93 @@ def score_candidate(row):
 
 
 def fetch_eis(phrase, all_stages=False):
-    params = {
-        "searchString": phrase, "morphology": "on", "af": "on",
-        "fz44": "on", "fz223": "on", "recordsPerPage": "_10",
-        "pageNumber": 1, "sortBy": "UPDATE_DATE", "sortDirection": "false",
+    source = {
+        "phrase": phrase,
+        "url": EIS + SEARCH_PATH + "?" + urlencode({
+            "searchString": phrase, "fz44": "on", "fz223": "on",
+            "af": "on", "ca": "on", "pc": "on", "pa": "on",
+        }),
     }
-    if all_stages:
-        params.update(ca="on", pc="on", pa="on")
-    path = SEARCH_PATH + "?" + urlencode(params)
-    source = {"phrase": phrase, "url": EIS + path}
-    request = Request(source["url"], headers={"Accept": "text/html", "User-Agent": "Mozilla/5.0"})
+    cache_key = {"provider": "sprosradar", "version": 2, "phrase": phrase,
+                 "all_stages": all_stages}
+    with get_conn() as conn:
+        cached = conn.execute(
+            "SELECT response FROM gab_techsense_cache WHERE request=%s AND expires_at>now()",
+            [Jsonb(cache_key)],
+        ).fetchone()
+        if cached:
+            return source, cached["response"], True
+
+    # Без law API возвращает закупки по 44-ФЗ, 223-ФЗ и 615-ПП одним запросом.
+    # Это оставляет бесплатный дневной лимит на несколько обновлений выдачи.
+    params = {
+        "q": phrase,
+        "state": "all" if all_stages else "open",
+        "fields": "compact",
+        "limit": 20,
+    }
+    request = Request(
+        "https://sprosradar.ru/api/tenders?" + urlencode(params),
+        headers={"Accept": "application/json", "User-Agent": "Techsmysl-TenderSearch/1.0"},
+    )
     try:
-        with urlopen(request, timeout=5) as response:
-            html = response.read(2_500_000).decode(response.headers.get_content_charset() or "utf-8", errors="replace")
-        parser = SearchResults()
-        parser.feed(html)
-        empty = re.search(r"ничего не найдено|закупки не найдены|по вашему запросу не найдено|результатов не найдено", html, re.I)
-        return source, parser.links, bool(parser.links or empty)
-    except (OSError, ClientError, ValueError, LookupError):
+        with urlopen(request, timeout=12) as response:
+            payload = json.load(response)
+    except (OSError, ValueError, LookupError):
         return source, {}, False
+
+    rows = {}
+    raw_items = payload.get("results", payload.get("items", [])) if isinstance(payload, dict) else []
+    for item in raw_items if isinstance(raw_items, list) else []:
+        if not isinstance(item, dict):
+            continue
+        number = str(item.get("purchase_number") or item.get("number") or "")
+        if not number.isascii() or not number.isdigit() or len(number) > 32:
+            continue
+        canonical = item.get("canonical_url") or ""
+        try:
+            if notice_number(canonical) != number:
+                canonical = notice_card_url(EIS + SEARCH_PATH + "?" + urlencode({"searchString": number}))
+        except ValueError:
+            canonical = notice_card_url(EIS + SEARCH_PATH + "?" + urlencode({"searchString": number}))
+        state = ((item.get("currentness") or {}).get("state") or item.get("state") or "").lower()
+        stage = {
+            "open": "Подача заявок",
+            "expired": "Приём заявок завершён",
+            "awarded": "Закупка завершена",
+            "cancelled": "Закупка отменена",
+            "planned": "Запланирована",
+        }.get(state, state)
+        deadline = str(item.get("application_deadline") or "")
+        if deadline:
+            deadline = deadline.replace("T", " ").replace("+03:00", " МСК").replace("Z", " UTC")
+        rows[number] = {
+            "number": number,
+            "url": canonical,
+            "title": str(item.get("title") or item.get("name") or "")[:300],
+            "stage": stage[:150],
+            "price": str(item.get("price") or item.get("nmck") or "")[:150],
+            "deadline": deadline[:40],
+            "law": str(item.get("legal_regime") or "")[:12],
+        }
+
+    try:
+        with get_conn() as conn:
+            conn.execute("""
+                INSERT INTO gab_techsense_cache(request,response,expires_at)
+                VALUES (%s,%s,now()+interval '8 hours')
+                ON CONFLICT (request) DO UPDATE
+                SET response=excluded.response,expires_at=excluded.expires_at
+            """, [Jsonb(cache_key), Jsonb(rows)])
+            conn.commit()
+    except Exception:
+        # A valid provider response remains useful even if the cache is unavailable.
+        pass
+    return source, rows, True
 
 
 def search_eis(phrase):
-    source, rows, available = fetch_eis(phrase)
-    if available and not rows:
-        fallback, fallback_rows, fallback_available = fetch_eis(phrase, all_stages=True)
-        if fallback_available:
-            return fallback, fallback_rows, True
-    return source, rows, available
+    return fetch_eis(phrase)
 
 
 @router.get("/api/techsense/tenders/hidden")
