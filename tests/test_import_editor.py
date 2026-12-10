@@ -1,7 +1,7 @@
-"""Run: python -m unittest discover -s tests. Only synthetic data."""
+"""Run: PYTHONPATH=backend python -m unittest discover -s tests. Only synthetic data."""
 import unittest
 from decimal import Decimal
-from app.import_editing import validate_changes
+from app.imports.import_editing import validate_changes
 
 
 class ValidationTests(unittest.TestCase):

@@ -13,7 +13,7 @@ let endpoint=async(url,body)=>{
  if(url.endsWith('/checko'))return {item:{inn:'9900001003',legal_name:'Synthetic',provider:'checko',emails:[]}};
  throw new Error('Unexpected URL '+url);
 };
-vm.runInNewContext(fs.readFileSync('app/static/import-actions.js','utf8'),{window,document,console,fetch:async(url,options)=>{
+vm.runInNewContext(fs.readFileSync('frontend/crm/import-actions.js','utf8'),{window,document,console,fetch:async(url,options)=>{
  const body=options.body?JSON.parse(options.body):null;calls.push({url,body});return {ok:true,json:()=>endpoint(url,body)};
 }});
 (async()=>{

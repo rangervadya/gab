@@ -48,6 +48,6 @@ class MissingEmailTests(unittest.TestCase):
     def test_live_filters(self):
         import psycopg
         from psycopg.rows import dict_row
-        from app import investor_imports_api
+        from app.imports import investor_imports_api
         with psycopg.connect(os.environ['GAB_TEST_DATABASE_URL'], row_factory=dict_row) as conn:
             check_missing_email_filters(investor_imports_api, conn)

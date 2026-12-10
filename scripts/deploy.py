@@ -186,10 +186,10 @@ class Deployment:
 
     def syntax_checks(self):
         # Do not create __pycache__ in a root-owned production checkout.
-        for directory in ('app','scripts','services/gab-ocr'):
-            for path in (ROOT/directory).glob('*.py'):
+        for directory in ('backend/app','scripts','services/gab-ocr'):
+            for path in (ROOT/directory).rglob('*.py'):
                 compile(path.read_bytes(), str(path), 'exec')
-        for path in (ROOT/'app/static').glob('*.js'):
+        for path in (ROOT/'frontend').rglob('*.js'):
             self.runner.run(['node','--check',path])
         for path in (ROOT/'scripts').glob('*.sh'):
             self.runner.run(['bash','-n',path])

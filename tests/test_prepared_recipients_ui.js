@@ -33,7 +33,7 @@ const context = {document, console, Headers, FormData,
     return {ok: true, headers: {get: () => 'application/json'}, json: async () => data};
   },
 };
-vm.runInNewContext(fs.readFileSync('app/static/mailings.js', 'utf8') +
+vm.runInNewContext(fs.readFileSync('frontend/mailings/mailings.js', 'utf8') +
   '\nglobalThis.testing = {openMailing, saveRecipients, setRecipientScope};', context);
 (async () => {
   await context.testing.openMailing(99);

@@ -1,7 +1,7 @@
 """Synthetic size checks only; no SMTP, webhook or production database."""
 import base64
 import unittest
-from app.mailing_payload import encode_payload, validate_planned_payload, MAX_WEBHOOK_BYTES
+from app.mailings.mailing_payload import encode_payload, validate_planned_payload, MAX_WEBHOOK_BYTES
 
 
 class PayloadTests(unittest.TestCase):

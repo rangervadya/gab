@@ -19,7 +19,7 @@ class ImportApiTests(unittest.TestCase):
             raise RuntimeError('Tests require an empty database')
         root = Path(__file__).resolve().parents[1]
         cls.conn.execute("DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='gab_review_user') THEN CREATE ROLE gab_review_user; END IF; END $$")
-        for path in ['app/schema.sql', 'app/schema_crm.sql', 'app/schema_mailings.sql', 'app/schema_notifications.sql',
+        for path in ['backend/db/schema.sql', 'backend/db/schema_crm.sql', 'backend/db/schema_mailings.sql', 'backend/db/schema_notifications.sql',
                      'migrations/20261116_investor_import.sql', 'migrations/20261115_import_enrichment.sql',
                      'migrations/20261118_contacts_import_audit.sql', 'migrations/20261119_import_editor.sql',
                      'migrations/20261119_import_editor.sql', 'migrations/20261119_import_progress.sql', 'migrations/20261119_import_page_cache.sql', 'migrations/20261119_import_page_cache.sql', 'migrations/20261120_import_fragments.sql', 'migrations/20261120_import_fragments.sql','migrations/20261120_import_adaptive_splits.sql','migrations/20261120_import_adaptive_splits.sql']:
@@ -30,7 +30,7 @@ class ImportApiTests(unittest.TestCase):
         cls.storage = tempfile.TemporaryDirectory()
         os.environ['GAB_IMPORT_STORAGE'] = cls.storage.name
         from app.main import app
-        from app import investor_imports_api
+        from app.imports import investor_imports_api
         from unittest.mock import patch
         cls.storage_patch=patch.object(investor_imports_api,'STORAGE_DIR',Path(cls.storage.name))
         cls.storage_patch.start()

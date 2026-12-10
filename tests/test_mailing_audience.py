@@ -1,5 +1,5 @@
 import unittest
-from app.mailing_audience import decorate_recipient, in_scope
+from app.mailings.mailing_audience import decorate_recipient, in_scope
 
 
 class AudienceTests(unittest.TestCase):

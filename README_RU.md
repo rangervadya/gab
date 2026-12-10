@@ -15,10 +15,26 @@
 ## Что есть в пакете
 
 - `data/records.json` — 140 исходных записей с исходными OCR-полями, нормализованными значениями и предупреждениями.
-- `app/schema.sql` — отдельная таблица `gab_review_records`.
-- `app/import_data.py` — первичная загрузка записей в PostgreSQL. Повторный запуск не перезаписывает уже импортированные записи (`ON CONFLICT DO NOTHING`).
-- `app/main.py` — API и защищённый HTTP Basic вход.
-- `app/static/` — веб-интерфейс с поиском, фильтрами, очередью, карточкой записи и сохранением исправлений.
+- `backend/db/schema.sql` — отдельная таблица `gab_review_records`.
+- `backend/app/import_data.py` — первичная загрузка записей в PostgreSQL. Повторный запуск не перезаписывает уже импортированные записи (`ON CONFLICT DO NOTHING`).
+- `backend/app/main.py` — API и защищённый HTTP Basic вход.
+- `frontend/` — веб-интерфейс с поиском, фильтрами, очередью, карточкой записи и сохранением исправлений.
+
+## Структура проекта
+
+| Папка | Что в ней |
+|---|---|
+| `frontend/workspace` | Рабочая панель, вход, финансы и push |
+| `frontend/techsense` | Техсмысл и тендеры |
+| `frontend/crm`, `frontend/mailings`, `frontend/registry` | CRM, рассылки и реестр |
+| `backend/app` | FastAPI. Код разделён по функциям на `company`, `crm`, `imports`, `mailings` и `techsense` |
+| `backend/db`, `migrations` | Базовые SQL-схемы и миграции |
+| `services/gab-ocr`, `n8n` | OCR и сценарии автоматизации |
+| `scripts`, `tests`, `docs` | Команды сопровождения, тесты и инструкции |
+
+При локальном запуске задайте `PYTHONPATH=backend`. Dockerfile настраивает этот путь сам.
+Адреса страниц, API, `/static/` и `/workspace-assets/` сохраняются.
+Для выкладки новой структуры нужен образ, собранный из корня репозитория.
 
 ## Важные ограничения
 
@@ -38,13 +54,13 @@
 В отдельной базе данных GAB CRM выполнить:
 
 ```bash
-psql "$DATABASE_URL" -f app/schema.sql
+psql "$DATABASE_URL" -f backend/db/schema.sql
 ```
 
 Загрузить данные один раз:
 
 ```bash
-python app/import_data.py
+PYTHONPATH=backend python -m app.import_data
 ```
 
 Локальный запуск для теста:
@@ -54,7 +70,7 @@ pip install -r requirements.txt
 export DATABASE_URL='postgresql://USER:PASSWORD@HOST:5432/gab_crm'
 export GAB_APP_USER='gab-admin'
 export GAB_APP_PASSWORD='CHANGE_TO_A_LONG_RANDOM_PASSWORD'
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8091
+PYTHONPATH=backend python -m uvicorn app.main:app --host 127.0.0.1 --port 8091
 ```
 
 Открыть `http://127.0.0.1:8091`. Браузер запросит Basic Auth.

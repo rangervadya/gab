@@ -19,7 +19,7 @@ class BulkMailingTests(unittest.TestCase):
         cls.admin.execute("DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='gab_review_user') THEN CREATE ROLE gab_review_user; END IF; END $$")
         cls.admin.execute('SET search_path TO gab_bulk_test,public')
         root=Path(__file__).resolve().parents[1]
-        for name in ['app/schema.sql','app/schema_crm.sql','app/schema_mailings.sql',
+        for name in ['backend/db/schema.sql','backend/db/schema_crm.sql','backend/db/schema_mailings.sql',
                      'migrations/20261116_investor_import.sql','migrations/20261118_contacts_import_audit.sql',
                      'migrations/20261119_bulk_mailing.sql','migrations/20261119_bulk_mailing.sql',
                      'migrations/20261121_mailing_audience.sql','migrations/20261121_mailing_audience.sql']:
@@ -28,7 +28,7 @@ class BulkMailingTests(unittest.TestCase):
         os.environ['GAB_APP_USER']='synthetic-reviewer'
         os.environ['GAB_APP_PASSWORD']='synthetic-test-password'
         from app.main import app
-        from app import mailings_api,mailing_bulk
+        from app.mailings import mailings_api, mailing_bulk
         from fastapi.testclient import TestClient
         cls.bulk=mailing_bulk;cls.api=mailings_api
         cls.storage=tempfile.TemporaryDirectory()
@@ -280,11 +280,11 @@ class SenderContractTests(unittest.TestCase):
         return response
 
     def test_validates_smtp_acceptance_and_exact_destination_without_network(self):
-        from app.mailing_bulk import send_one
+        from app.mailings.mailing_bulk import send_one
         payload={'request_id':'synthetic-id','mailing_id':999,'to_email':'person@example.test','subject':'Synthetic','body_text':'Synthetic','body_html':'','attachments':[]}
         result={'sent':True,'mailing_id':999,'to_email':'person@example.test','accepted':['person@example.test'],'rejected':[],'message_id':'synthetic-message'}
-        with patch('app.mailing_bulk.transport_settings',return_value=('https://n8n.techsmysl.ru/webhook/synthetic','synthetic-token')), \
-             patch('app.mailing_bulk.urllib.request.build_opener') as opener:
+        with patch('app.mailings.mailing_bulk.transport_settings',return_value=('https://n8n.techsmysl.ru/webhook/synthetic','synthetic-token')), \
+             patch('app.mailings.mailing_bulk.urllib.request.build_opener') as opener:
             opener.return_value.open.return_value=self.response(result)
             self.assertEqual(send_one(payload),'synthetic-message')
             for bad in [{**result,'to_email':'other@example.test'},{**result,'accepted':[]},{**result,'rejected':['person@example.test']},{**result,'mailing_id':1}]:

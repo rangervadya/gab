@@ -60,11 +60,11 @@
 
 ```bash
 python3 -m compileall -q app services/gab-ocr scripts
-for file in app/static/*.js; do node --check "$file"; done
+find frontend -name '*.js' -exec node --check {} \;
 for file in scripts/*.sh; do bash -n "$file"; done
 # pip install -r requirements.txt -r services/gab-ocr/requirements.txt httpx xlwt
 # Только НОВАЯ пустая тестовая БД, никогда production DATABASE_URL:
-GAB_TEST_DATABASE_URL='postgresql://.../empty_test_db' python -m unittest discover -s tests -v
+PYTHONPATH=backend GAB_TEST_DATABASE_URL='postgresql://.../empty_test_db' python -m unittest discover -s tests -v
 ```
 
 В браузере с искусственной базой проверены раздел импорта, таблица, форма, сохранение города, статус сохранения, история и план подтверждения.

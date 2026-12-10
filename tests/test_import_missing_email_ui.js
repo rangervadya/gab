@@ -8,7 +8,7 @@ let items = [{id:1,company_name:'<img src=x>',effective_phones:['+70000000001','
 const paths=[];
 const context={document:{getElementById:element,activeElement:null},window:{},URLSearchParams,
  fetch:async path=>{paths.push(path); assert.ok(path.includes('/rows?')); return {ok:true,json:async()=>({items,total:items.length})};}};
-let source=fs.readFileSync('app/static/imports.js','utf8');
+let source=fs.readFileSync('frontend/crm/imports.js','utf8');
 const i=source.lastIndexOf('})();');
 source=source.slice(0,i)+'window.testMissingEmail={state,renderRows,loadRows};'+source.slice(i);
 vm.runInNewContext(source,context);

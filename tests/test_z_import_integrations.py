@@ -20,14 +20,14 @@ class ImportIntegrationTests(unittest.TestCase):
         cls.admin.execute('SET search_path TO gab_integration_test,public')
         cls.admin.execute("DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='gab_review_user') THEN CREATE ROLE gab_review_user; END IF; END $$")
         root=Path(__file__).resolve().parents[1]
-        for name in ['app/schema.sql','app/schema_crm.sql','app/schema_mailings.sql','app/schema_notifications.sql',
+        for name in ['backend/db/schema.sql','backend/db/schema_crm.sql','backend/db/schema_mailings.sql','backend/db/schema_notifications.sql',
                      'migrations/20261116_investor_import.sql','migrations/20261115_import_enrichment.sql',
                      'migrations/20261118_contacts_import_audit.sql','migrations/20261119_import_editor.sql',
                      'migrations/20261119_import_progress.sql','migrations/20261119_import_page_cache.sql','migrations/20261120_import_fragments.sql','migrations/20261120_import_adaptive_splits.sql']:
             cls.admin.execute((root/name).read_text())
         os.environ.update(DATABASE_URL=URL,GAB_APP_USER='synthetic-reviewer',GAB_APP_PASSWORD='synthetic-test-password')
         from app.main import app
-        from app import import_enrichment,import_confirmation,import_bulk,investor_imports_api
+        from app.imports import import_enrichment, import_confirmation, import_bulk, investor_imports_api
         from fastapi.testclient import TestClient
         cls.client=TestClient(app);cls.client.auth=('synthetic-reviewer','synthetic-test-password')
         cls.storage=tempfile.TemporaryDirectory();cls.seq=0
@@ -92,7 +92,7 @@ class ImportIntegrationTests(unittest.TestCase):
         url,rows=self.batch();row=rows[0];inn=row['inn'];base=f"/api/mailings/registry-enrichment/imports/{row['id']}"
         suggestion={'suggestions':[{'value':row['company_name'],'data':{'inn':inn,'type':'LEGAL','name':{'full_with_opf':row['company_name']},'emails':[{'value':'dadata@example.test'}]}}]}
         checko={'ИНН':inn,'НаимПолн':row['company_name'],'Контакты':{'Емэйл':['checko@example.test'],'Тел':['+79990000999']}}
-        with patch('app.import_enrichment.dadata_request',return_value=suggestion) as search,patch('app.import_enrichment.checko_request',return_value=checko) as card,patch('app.import_enrichment.find_latest_revenue',return_value=(2025,200000000)):
+        with patch('app.imports.import_enrichment.dadata_request',return_value=suggestion) as search,patch('app.imports.import_enrichment.checko_request',return_value=checko) as card,patch('app.imports.import_enrichment.find_latest_revenue',return_value=(2025,200000000)):
             found=self.client.post(base+'/search',json={})
             self.assertEqual(found.status_code,200,found.text)
             search.assert_called_once_with(inn)
@@ -112,19 +112,19 @@ class ImportIntegrationTests(unittest.TestCase):
     def test_wrong_checko_inn_is_rejected_and_manual_revenue_survives(self):
         url,rows=self.batch();row=rows[0];inn=row['inn'];base=f"/api/mailings/registry-enrichment/imports/{row['id']}"
         suggestion={'suggestions':[{'value':row['company_name'],'data':{'inn':inn,'type':'LEGAL'}}]}
-        with patch('app.import_enrichment.dadata_request',return_value=suggestion):
+        with patch('app.imports.import_enrichment.dadata_request',return_value=suggestion):
             self.client.post(base+'/search',json={})
-        with patch('app.import_enrichment.checko_request',return_value={'ИНН':'7707083893'}):
+        with patch('app.imports.import_enrichment.checko_request',return_value={'ИНН':'7707083893'}):
             self.assertEqual(self.client.post(base+'/checko',json={'inn':inn}).status_code,502)
         edited=self.client.patch(url+f"/rows/{row['id']}",json={'version':row['edit_version'],'changes':{'revenue_rub':175000000}}).json()['item']
-        with patch('app.import_enrichment.checko_request',return_value={'ИНН':inn}),patch('app.import_enrichment.find_latest_revenue',return_value=(2025,250000000)):
+        with patch('app.imports.import_enrichment.checko_request',return_value={'ИНН':inn}),patch('app.imports.import_enrichment.find_latest_revenue',return_value=(2025,250000000)):
             self.client.post(base+'/checko',json={'inn':inn})
             applied=self.client.post(base+'/confirm',json={'inn':inn,'version':edited['edit_version'],'use_revenue':True})
             self.assertEqual(applied.status_code,200,applied.text)
             self.assertEqual(float(applied.json()['import_row']['revenue_rub']),175000000)
 
     def test_bulk_financial_scope_expiry_and_auth_guards(self):
-        from app.import_bulk import sign
+        from app.imports.import_bulk import sign
         url,rows=self.batch();row=rows[0]
         self.client.patch(url+f"/rows/{row['id']}",json={'version':row['edit_version'],'changes':{'revenue_rub':10}})
         preview=self.client.post(url+'/confirm-preview',json={'row_ids':[row['id']]}).json()
@@ -141,7 +141,7 @@ class ImportIntegrationTests(unittest.TestCase):
     def test_registry_card_refresh_and_identity_edit_require_new_review(self):
         url,rows=self.batch();row=rows[0];inn=row['inn'];base=f"/api/mailings/registry-enrichment/imports/{row['id']}"
         suggestion={'suggestions':[{'value':row['company_name'],'data':{'inn':inn,'type':'LEGAL'}}]}
-        with patch('app.import_enrichment.dadata_request',return_value=suggestion),patch('app.import_enrichment.checko_request',return_value={'ИНН':inn,'Контакты':{'Емэйл':['company@example.test']}}),patch('app.import_enrichment.find_latest_revenue',return_value=(2025,200000000)):
+        with patch('app.imports.import_enrichment.dadata_request',return_value=suggestion),patch('app.imports.import_enrichment.checko_request',return_value={'ИНН':inn,'Контакты':{'Емэйл':['company@example.test']}}),patch('app.imports.import_enrichment.find_latest_revenue',return_value=(2025,200000000)):
             self.client.post(base+'/search',json={})
             first=self.client.post(base+'/checko',json={'inn':inn}).json()['item']
             second=self.client.post(base+'/checko',json={'inn':inn}).json()['item']
@@ -159,7 +159,7 @@ class ImportIntegrationTests(unittest.TestCase):
     def test_dadata_only_approval_does_not_require_checko_key(self):
         url,rows=self.batch();row=rows[0];inn=row['inn'];base=f"/api/mailings/registry-enrichment/imports/{row['id']}"
         suggestion={'suggestions':[{'value':row['company_name'],'data':{'inn':inn,'type':'LEGAL','emails':[{'value':'only-dadata@example.test'}]}}]}
-        with patch('app.import_enrichment.dadata_request',return_value=suggestion):
+        with patch('app.imports.import_enrichment.dadata_request',return_value=suggestion):
             card=self.client.post(base+'/search',json={}).json()['candidates'][0]['candidate']
         result=self.client.post(base+'/confirm',json={'inn':inn,'provider':'dadata','version':row['edit_version'],'checked_at':card['checked_at']})
         self.assertEqual(result.status_code,200,result.text)
@@ -193,7 +193,7 @@ class ImportIntegrationTests(unittest.TestCase):
         current=self.client.get(url+'/rows').json()['items'][0]
         base=f"/api/mailings/registry-enrichment/imports/{row['id']}"
         suggestion={'suggestions':[{'value':'Synthetic registered company','data':{'inn':inn,'type':'LEGAL'}}]}
-        with patch('app.import_enrichment.dadata_request',return_value=suggestion):
+        with patch('app.imports.import_enrichment.dadata_request',return_value=suggestion):
             card=self.client.post(base+'/search',json={}).json()['candidates'][0]['candidate']
         result=self.client.post(base+'/confirm',json={'inn':inn,'provider':'dadata','version':current['edit_version'],'checked_at':card['checked_at']})
         self.assertEqual(result.status_code,200,result.text)

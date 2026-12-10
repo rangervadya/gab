@@ -1,6 +1,6 @@
 // Functional polling regression: synthetic responses and minimal DOM, no browser/server.
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
-let source=fs.readFileSync('app/static/imports.js','utf8');
+let source=fs.readFileSync('frontend/crm/imports.js','utf8');
 source=source.replace('  window.loadImportsView = async function()',
  '  window.testProgress={state,refreshProcessingProgress};\n  window.loadImportsView = async function()');
 const elements=new Map();
