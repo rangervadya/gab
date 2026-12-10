@@ -158,7 +158,10 @@ function render() {
     link.href = row.public_url || row.url;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
-    const {decision, direction, source_label, scope, reason, facts, next_step, risks, gaps, evidence} = row.assessment;
+    const {
+      decision, direction, source_label, scope, reason, facts, next_step,
+      reasons_for = [], reasons_against = [], risks = [], gaps = [], evidence = [],
+    } = row.assessment;
     const state = add(card, "p", "");
     state.className = "tender-state";
     add(state, "strong", decision);
@@ -180,19 +183,33 @@ function render() {
       add(card, "h4", "Что нужно сделать");
       add(card, "p", scope);
     }
-    add(card, "h4", "Почему нам подходит");
+    add(card, "h4", "Краткий вывод");
     add(card, "p", reason);
-    if (gaps?.length) {
-      add(card, "h4", "Что может помешать участию");
+    add(card, "h4", "Почему нам подходит");
+    if (reasons_for.length) {
+      const list = add(card, "ul", "");
+      for (const item of reasons_for) add(list, "li", item);
+    } else if (!evidence.length) {
+      add(card, "p", "Подробные совпадения пока не подтверждены цитатами из требований.");
+    }
+    add(card, "h4", "Почему может не подойти");
+    if (reasons_against.length) {
+      const list = add(card, "ul", "");
+      for (const item of reasons_against) add(list, "li", item);
+    } else if (evidence.length) {
+      add(card, "p", "В прочитанных выдержках прямых причин отказать не найдено.");
+    } else {
+      add(card, "p", "Пока нет проверяемых цитат из требований; вывод предварительный.");
+    }
+    if (gaps.length) {
+      add(card, "h4", "Что важно проверить");
       const list = add(card, "ul", "");
       for (const gap of gaps) add(list, "li", gap);
-    } else if (gaps && evidence.length) {
-      add(card, "p", "В рассмотренном тексте Qwen не выделила явных препятствий.");
     }
     if (next_step) add(card, "p", next_step).className = "tender-next";
     if (risks.length || evidence.length) {
       const details = add(card, "details", "");
-      add(details, "summary", "Условия и цитаты из требований");
+      add(details, "summary", "Условия, риски и подтверждения из ТЗ");
       if (risks.length) {
         const list = add(details, "ul", "");
         for (const risk of risks) add(list, "li", risk);
@@ -244,6 +261,7 @@ attachmentInput.onchange = async () => {
   const file = attachmentInput.files[0];
   removeAttachment.hidden = !file;
   if (!file) return;
+  autofillStatus.textContent = "";
   if (file.size > 8000000) {
     attachmentStatus.textContent = "Файл должен быть не больше 8 МБ.";
     return;
