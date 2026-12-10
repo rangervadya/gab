@@ -160,7 +160,7 @@ function render() {
     link.rel = "noopener noreferrer";
     const {
       decision, direction, source_label, scope, reason, facts, next_step,
-      project_details = [], terms = [], reasons_for = [], reasons_against = [], risks = [], gaps = [], not_found = [], evidence = [],
+      project_details = [], risk_details = [], terms = [], reasons_for = [], reasons_against = [], risks = [], gaps = [], not_found = [], evidence = [],
     } = row.assessment;
     const state = add(card, "p", "");
     state.className = "tender-state";
@@ -240,6 +240,19 @@ function render() {
       add(card, "p", "В прочитанных выдержках прямых причин отказать не найдено.");
     } else {
       add(card, "p", "Пока нет проверяемых цитат из требований; вывод предварительный.");
+    }
+    if (risk_details.length) {
+      add(card, "h4", "Риски проекта");
+      const list = add(card, "ul", "");
+      for (const risk of risk_details) {
+        const item = add(list, "li", "");
+        add(item, "strong", risk.title);
+        add(item, "p", risk.impact);
+        add(item, "p", "Перед подачей: " + risk.mitigation);
+        const details = add(item, "details", "");
+        add(details, "summary", "Основание в документах");
+        add(details, "blockquote", risk.evidence);
+      }
     }
     if (gaps.length) {
       add(card, "h4", "Что важно проверить");

@@ -830,7 +830,15 @@ class TenderChunkAnalysis(BaseModel):
     evidence: list[str] = Field(default_factory=list, max_length=6)
 
 
+class TenderRisk(BaseModel):
+    title: str = Field(max_length=180)
+    impact: str = Field(max_length=400)
+    mitigation: str = Field(max_length=400)
+    evidence: str = Field(max_length=360)
+
+
 class Assessment(BaseModel):
+    risk_details: list[TenderRisk] = Field(default_factory=list, max_length=6)
     decision: Literal["Рассмотреть", "Нужна проверка", "Пропустить"]
     scope: str = Field(max_length=2500)
     project_details: list[TenderFinding] = Field(default_factory=list, max_length=12)
@@ -1139,7 +1147,12 @@ reasons_for — 2–5 конкретных причин «за»: свяжи т�
 reasons_against — реальные причины «против»: явное несоответствие профилю, обязательные лицензии,
 неподтверждённый обязательный опыт, поставка/монтаж или существенный риск. Не выдавай неизвестное
 за препятствие. Для каждого пункта объясни последствия и что нужно подтвердить перед подачей. Если прямых причин против нет — верни [].
-risks — важные опубликованные условия и влияние на цену, сроки или команду.
+risk_details — до 6 главных рисков, наиболее серьёзные первыми. Укажи title (конкретный риск),
+impact (сценарий и его последствия для цены, сроков, приёмки или допуска), mitigation
+(конкретное действие до подачи заявки) и evidence (дословная цитата из документа).
+Проверь реалистичность сроков, зависимости от заказчика и внешних систем, порядок приёмки и оплаты,
+штрафы, гарантии, лицензии и права на ПО. Включай только обоснованные риски. Не придумывай условия,
+суммы и сроки. Вопросы без основания в тексте помести в gaps. Поле risks оставь пустым.
 gaps — только действительно важные сведения, которые не удалось найти в переданных материалах.
 Не проси уточнить то, что уже есть в терминах или цитатах.
 not_found — перечисли из схемы только существенные поля, которых действительно нет в изученных материалах.
@@ -1190,6 +1203,12 @@ decision — «Рассмотреть», если предмет подходи�
         if len(project_details) == 12:
             break
     model["project_details"] = project_details
+    risk_details = []
+    for item in model["risk_details"]:
+        quote = verified_source_quote(technical, item["evidence"])
+        if quote and all(item[field].strip() for field in ("title", "impact", "mitigation")):
+            risk_details.append({**item, "evidence": quote})
+    model["risk_details"] = risk_details
     if any(term["kind"] == "Лицензия участника" for term in model["terms"]):
         if model["decision"] == "Рассмотреть":
             model["decision"] = "Нужна проверка"
