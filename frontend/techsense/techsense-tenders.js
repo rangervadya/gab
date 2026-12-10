@@ -33,8 +33,26 @@ function tenderNumber(url) {
   } catch {
     return null;
   }
-  return params.get("regNumber") || params.get("purchaseNumber");
+  const number = params.get("regNumber") || params.get("purchaseNumber") || params.get("searchString");
+  return /^[0-9]{1,32}$/.test(number || "") ? number : null;
 }
+
+function directTenderUrl(number, fallback = "") {
+  const selectedNumber = /^[0-9]{1,32}$/.test(String(number || "")) ? String(number) : tenderNumber(fallback);
+  if (!selectedNumber) return "https://zakupki.gov.ru/epz/order/extendedsearch/results.html";
+  const url = new URL("https://zakupki.gov.ru/epz/order/notice/view/common-info.html");
+  url.searchParams.set("regNumber", selectedNumber);
+  return url.href;
+}
+
+const assessmentEisLink = document.getElementById("assessment-eis-link");
+function updateAssessmentEisLink(number, fallback = form.elements.url.value) {
+  const selected = Boolean(/^[0-9]{1,32}$/.test(String(number || "")) || tenderNumber(fallback));
+  assessmentEisLink.href = directTenderUrl(number, fallback);
+  assessmentEisLink.textContent = selected ? "Открыть эту закупку в ЕИС ↗" : "Открыть поиск ЕИС ↗";
+}
+
+form.elements.url.addEventListener("input", () => updateAssessmentEisLink());
 
 function appendHideButton(card, number) {
   if (!/^[0-9]{1,32}$/.test(number || "")) return;
@@ -338,13 +356,15 @@ async function fillFromEIS(item, reevaluate = false) {
   const controller = new AbortController();
   autofillController = controller;
   const {url, title, specification} = form.elements;
+  const selectedUrl = directTenderUrl(item.number, item.url);
   const previousUrl = url.value;
-  if (previousUrl !== item.url) {
+  if (previousUrl !== selectedUrl) {
     specification.value = "";
     clearAttachment();
   }
-  url.value = item.url;
+  url.value = selectedUrl;
   title.value = item.title;
+  updateAssessmentEisLink(item.number, selectedUrl);
   specification.focus();
   const card = [
     "Карточка ЕИС", "Номер закупки: " + item.number,
@@ -361,12 +381,12 @@ async function fillFromEIS(item, reevaluate = false) {
     const response = await fetch("/api/techsense/tenders/autofill", {
       method: "POST",
       headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({url: item.url, title: item.title, price: item.price || "", stage: item.stage || ""}),
+      body: JSON.stringify({url: selectedUrl, title: item.title, price: item.price || "", stage: item.stage || ""}),
       signal: controller.signal,
     });
     const result = await response.json();
     if (controller.signal.aborted) return;
-    if (url.value !== item.url || specification.value !== original) {
+    if (url.value !== selectedUrl || specification.value !== original) {
       autofillStatus.textContent = "Поля изменились во время загрузки. Ваш текст сохранён.";
       return;
     }

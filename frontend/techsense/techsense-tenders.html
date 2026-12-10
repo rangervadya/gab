@@ -5,7 +5,7 @@
 <title>Тендеры · Техсмысл</title>
 <link rel="stylesheet" href="/static/crm.css">
 <link rel="stylesheet" href="/static/techsense.css?v=3">
-<script defer src="/static/techsense-tenders.js?v=eis-import-1"></script>
+<script defer src="/static/techsense-tenders.js?v=selected-eis-link-1"></script>
 <style>
 .tender-jump, .tender-actions, .tender-state { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
 .tender-jump { margin: 1rem 0; }
@@ -51,7 +51,7 @@
   <section class="block">
     <h2>Оценить закупку</h2>
     <p>На карточке нажмите «Оценить по ТЗ», чтобы загрузить извещение и документы ЕИС. Проверьте текст. Если добавляете требования вручную после загруженной карточки, начните с новой строки «Дополнение к ТЗ».</p>
-    <p><a href="https://zakupki.gov.ru/epz/order/extendedsearch/results.html" target="_blank" rel="noopener">Открыть поиск ЕИС ↗</a></p>
+    <p><a id="assessment-eis-link" href="https://zakupki.gov.ru/epz/order/extendedsearch/results.html" target="_blank" rel="noopener noreferrer">Открыть поиск ЕИС ↗</a></p>
     <form id="tender">
       <label>Ссылка на закупку<input name="url" type="url" required maxlength="1600"></label>
       <label>Название<input name="title" required maxlength="300"></label>
